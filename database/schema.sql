@@ -71,7 +71,14 @@ CREATE TABLE deck_words (
     PRIMARY KEY (deck_id, word_id)
 );
 
--- Индексы под частые запросы будущего API
+-- 6. Blacklist отозванных JWT-токенов (для POST /api/v1/auth/logout)
+CREATE TABLE revoked_tokens (
+    jti VARCHAR(36) PRIMARY KEY,
+    expires_at TIMESTAMPTZ NOT NULL,
+    revoked_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+-- Индексы под частые запросы API
 CREATE INDEX idx_decks_user_id ON decks(user_id);
 CREATE INDEX idx_words_languages ON words(source_language, target_language);
 CREATE INDEX idx_words_created_by ON words(created_by);
@@ -79,6 +86,7 @@ CREATE INDEX idx_deck_words_deck_position ON deck_words(deck_id, position);
 CREATE INDEX idx_deck_words_word_id ON deck_words(word_id);
 CREATE INDEX idx_words_word_text_trgm ON words USING GIN (word_text gin_trgm_ops);
 CREATE INDEX idx_words_translation_trgm ON words USING GIN (translation gin_trgm_ops);
+CREATE INDEX idx_revoked_tokens_expires_at ON revoked_tokens(expires_at);
 
 -- Триггер: проверка совпадения языковой пары слова и набора
 CREATE OR REPLACE FUNCTION check_deck_word_languages()

@@ -38,7 +38,7 @@ def list_words(
 @router.post("", response_model=WordResponse, status_code=status.HTTP_201_CREATED)
 def create_word(
     payload: WordCreate,
-    _current_user: User = Depends(get_current_user),
+    current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
     src = payload.source_language.lower()
@@ -66,6 +66,7 @@ def create_word(
         target_language=tgt,
         transcription=payload.transcription,
         example=payload.example,
+        created_by=current_user.id,
     )
     db.add(word)
     try:
@@ -99,13 +100,18 @@ def get_word(
 def update_word(
     word_id: int,
     payload: WordUpdate,
-    _current_user: User = Depends(get_current_user),
+    current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
     word = db.get(Word, word_id)
     if word is None:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND, detail="Слово не найдено"
+        )
+    if word.created_by is not None and word.created_by != current_user.id:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Изменять слово может только его автор",
         )
 
     updates = payload.model_dump(exclude_unset=True)
@@ -128,13 +134,18 @@ def update_word(
 @router.delete("/{word_id}", status_code=status.HTTP_204_NO_CONTENT)
 def delete_word(
     word_id: int,
-    _current_user: User = Depends(get_current_user),
+    current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
     word = db.get(Word, word_id)
     if word is None:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND, detail="Слово не найдено"
+        )
+    if word.created_by is not None and word.created_by != current_user.id:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Удалять слово может только его автор",
         )
     db.delete(word)
     db.commit()
