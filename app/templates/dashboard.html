@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block title %}Мои наборы — LexiCards{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1>Мои наборы карточек</h1>
+</div>
+
+<!-- Форма быстрого создания набора -->
+<form action="/decks/create" method="post" class="inline-form card">
+    <input type="text" name="title" placeholder="Название набора (например, Английский IT)" required>
+    <input type="text" name="description" placeholder="Описание (необязательно)">
+    <select name="source_language" required>
+        {% for lang in languages %}
+            <option value="{{ lang.code }}">{{ lang.name }} ({{ lang.code }})</option>
+        {% endfor %}
+    </select>
+    <select name="target_language" required>
+        {% for lang in languages %}
+            <option value="{{ lang.code }}" {% if lang.code == 'ru' %}selected{% endif %}>{{ lang.name }} ({{ lang.code }})</option>
+        {% endfor %}
+    </select>
+    <button type="submit" class="btn-primary">+ Создать</button>
+</form>
+
+<!-- Сетка наборов -->
+<div class="decks-grid">
+    {% for deck in decks %}
+        <div class="card deck-card">
+            <div class="deck-header">
+                <span class="lang-badge">{{ deck.source_language }} → {{ deck.target_language }}</span>
+                <form action="/decks/{{ deck.id }}/delete" method="post">
+                    <button type="submit" class="btn-danger-icon" title="Удалить">✕</button>
+                </form>
+            </div>
+            <h3>{{ deck.title }}</h3>
+            <p class="deck-desc">{{ deck.description or "Без описания" }}</p>
+            <div class="deck-footer">
+                <a href="/decks/{{ deck.id }}" class="btn-primary btn-sm">Открыть карточки</a>
+            </div>
+        </div>
+    {% else %}
+        <p class="empty-text">У вас пока нет наборов. Создайте первый выше!</p>
+    {% endfor %}
+</div>
+{% endblock %}

@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% block title %}{{ deck.title }} — LexiCards{% endblock %}
+
+{% block content %}
+<div class="page-header" style="display:flex; justify-content:space-between; align-items:center; margin-bottom:24px;">
+    <div>
+        <a href="/decks" style="color:var(--text-muted); text-decoration:none; font-size:0.9rem;">← Назад к наборам</a>
+        <h1 style="margin-top:4px;">{{ deck.title }} <span class="lang-badge">{{ deck.source_language }} → {{ deck.target_language }}</span></h1>
+    </div>
+    <span style="color:var(--text-muted);">Карточек: <strong>{{ cards|length }}</strong></span>
+</div>
+
+<!-- Форма добавления новой карточки в этот набор -->
+<form action="/decks/{{ deck.id }}/words/create" method="post" class="card" style="display:grid; grid-template-columns: 1fr 1fr 1fr 1.5fr auto; gap:10px; margin-bottom:28px;">
+    <input type="text" name="word_text" placeholder="Слово ({{ deck.source_language }})" required>
+    <input type="text" name="translation" placeholder="Перевод ({{ deck.target_language }})" required>
+    <input type="text" name="transcription" placeholder="Транскрипция [ˈwɜːd]">
+    <input type="text" name="example" placeholder="Пример предложения">
+    <button type="submit" class="btn-primary">+ Добавить</button>
+</form>
+
+<!-- Интерактивные флеш-карточки (клик переворачивает карточку) -->
+<div class="decks-grid">
+    {% for word, position in cards %}
+        <div class="card flashcard" onclick="this.classList.toggle('flipped')" style="cursor:pointer; min-height:190px; display:flex; flex-direction:column; justify-content:space-between;">
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+                <span style="font-size:0.75rem; color:var(--text-muted); text-transform:uppercase;">Нажмите, чтобы перевернуть</span>
+                <form action="/decks/{{ deck.id }}/words/{{ word.id }}/remove" method="post" onclick="event.stopPropagation();">
+                    <button type="submit" class="btn-link" title="Убрать из набора">✕</button>
+                </form>
+            </div>
+
+            <!-- Лицевая сторона -->
+            <div class="front" style="text-align:center; padding:16px 0;">
+                <h2 style="font-size:1.6rem; margin-bottom:6px;">{{ word.word_text }}</h2>
+                {% if word.transcription %}
+                    <p style="font-family:monospace; color:var(--text-muted);">{{ word.transcription }}</p>
+                {% endif %}
+            </div>
+
+            <!-- Обратная сторона (скрыта по умолчанию) -->
+            <div class="back" style="display:none; text-align:center; padding:16px 0;">
+                <h2 style="font-size:1.5rem; color:var(--primary); margin-bottom:8px;">{{ word.translation }}</h2>
+                {% if word.example %}
+                    <p style="font-size:0.85rem; color:var(--text-muted); font-style:italic;">«{{ word.example }}»</p>
+                {% endif %}
+            </div>
+        </div>
+    {% else %}
+        <p style="color:var(--text-muted);">В этом наборе пока нет карточек. Добавьте первое слово выше!</p>
+    {% endfor %}
+</div>
+
+<style>
+    .flashcard.flipped { background: #eef2ff; border-color: #c7d2fe; }
+    .flashcard.flipped .front { display: none; }
+    .flashcard.flipped .back { display: block !important; }
+</style>
+{% endblock %}

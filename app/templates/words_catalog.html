@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% block title %}Каталог слов — LexiCards{% endblock %}
+
+{% block content %}
+<div class="page-header" style="margin-bottom:20px;">
+    <h1>Общий каталог слов</h1>
+    <p style="color:var(--text-muted); font-size:0.9rem;">Ищите слова и добавляйте их в свои наборы</p>
+</div>
+
+<!-- Форма поиска -->
+<form action="/words" method="get" style="display:flex; gap:10px; margin-bottom:24px;">
+    <input type="text" name="search" value="{{ search }}" placeholder="Поиск по слову или переводу...">
+    <button type="submit" class="btn-primary">Найти</button>
+    {% if search %}
+        <a href="/words" class="btn-primary" style="background:#64748b;">Сбросить</a>
+    {% endif %}
+</form>
+
+<!-- Список слов -->
+<div style="display:flex; flex-direction:column; gap:12px;">
+    {% for word in words %}
+        <div class="card" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">
+            <div>
+                <span class="lang-badge" style="margin-right:8px;">{{ word.source_language }} → {{ word.target_language }}</span>
+                <strong style="font-size:1.1rem;">{{ word.word_text }}</strong>
+                {% if word.transcription %}<span style="font-family:monospace; color:var(--text-muted); margin-left:6px;">{{ word.transcription }}</span>{% endif %}
+                <span style="margin:0 8px; color:var(--text-muted);">—</span>
+                <span style="color:var(--primary); font-weight:500;">{{ word.translation }}</span>
+                {% if word.example %}
+                    <p style="font-size:0.85rem; color:var(--text-muted); margin-top:4px; font-style:italic;">{{ word.example }}</p>
+                {% endif %}
+            </div>
+
+            <!-- Выбор подходящего по языку набора -->
+            {% set matching_decks = user_decks | selectattr("source_language", "equalto", word.source_language) | selectattr("target_language", "equalto", word.target_language) | list %}
+            {% if matching_decks %}
+                <form action="/words/{{ word.id }}/add-to-deck" method="post" style="display:flex; gap:8px;">
+                    <select name="deck_id" style="width:auto; padding:6px 10px;">
+                        {% for d in matching_decks %}
+                            <option value="{{ d.id }}">{{ d.title }}</option>
+                        {% endfor %}
+                    </select>
+                    <button type="submit" class="btn-primary" style="padding:6px 12px; font-size:0.85rem;">+ В набор</button>
+                </form>
+            {% else %}
+                <span style="font-size:0.8rem; color:var(--text-muted);">Нет набора ({{ word.source_language }}→{{ word.target_language }})</span>
+            {% endif %}
+        </div>
+    {% else %}
+        <p style="color:var(--text-muted);">Слова не найдены.</p>
+    {% endfor %}
+</div>
+{% endblock %}
