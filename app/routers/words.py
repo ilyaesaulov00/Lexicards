@@ -4,6 +4,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.deps import get_current_user, get_db
+from app.language_validation import validate_card_text
 from app.models import Language, User, Word
 from app.schemas import WordCreate, WordResponse, WordUpdate
 
@@ -58,6 +59,10 @@ def create_word(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail=f"Неизвестный код языка: {', '.join(sorted(missing))}",
         )
+
+    error = validate_card_text(payload.word_text, payload.translation, src, tgt)
+    if error:
+        raise HTTPException(status_code=400, detail=error)
 
     word = Word(
         word_text=payload.word_text,
@@ -115,6 +120,12 @@ def update_word(
         )
 
     updates = payload.model_dump(exclude_unset=True)
+    if "word_text" in updates or "translation" in updates:
+        if any(updates.get(key, "") is None for key in ("word_text", "translation")):
+            raise HTTPException(status_code=400, detail="Слово и перевод обязательны")
+        error = validate_card_text(updates.get("word_text", word.word_text), updates.get("translation", word.translation), word.source_language, word.target_language)
+        if error:
+            raise HTTPException(status_code=400, detail=error)
     for field, value in updates.items():
         setattr(word, field, value)
 

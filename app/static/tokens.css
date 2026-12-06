@@ -1,0 +1,31 @@
+:root {
+  color-scheme: light;
+  --paper: #f5f3e9;
+  --surface: #fffdf6;
+  --ink: #192d24;
+  --muted: #516359;
+  --green: #244a39;
+  --green-hover: #19382b;
+  --accent: #ddefa0;
+  --accent-hover: #cce484;
+  --line: #d5dacb;
+  --control-line: #7e8b80;
+  --soft-green: #e7ecde;
+  --clay: #f3dfcf;
+  --rose: #f0e2e0;
+  --danger: #a2302c;
+  --font-ui: "Segoe UI", system-ui, sans-serif;
+  --font-display: Georgia, "Times New Roman", serif;
+  --content: 1120px;
+  --radius-control: 12px;
+  --radius-card: 22px;
+  --radius-stage: 32px;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --space-7: 48px;
+  --space-8: 64px;
+}

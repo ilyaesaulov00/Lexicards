@@ -1,0 +1,4 @@
+{% macro artwork() %}<div class="card-art" aria-hidden="true"><span class="art-back"></span><span class="art-front"><small>EN → RU</small><em>serendipity</em><small>счастливая случайность</small></span></div>{% endmacro %}
+{% macro tag(source, target) %}<span class="tag{% if source == 'de' and target == 'ru' %} tag--clay{% elif source == 'fr' and target == 'ru' %} tag--rose{% endif %}">{{ source|upper }} → {{ target|upper }}</span>{% endmacro %}
+{% macro error() %}<p class="error" role="alert" data-error hidden></p>{% endmacro %}
+{% macro footer(label, danger=false) %}<div class="actions dialog-actions"><button type="button" class="btn btn--outline" data-close>Отмена</button><button type="submit" class="btn {{ 'btn--danger' if danger else 'btn--dark' }}">{{ label }}</button></div>{% endmacro %}

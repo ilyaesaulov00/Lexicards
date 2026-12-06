@@ -1,59 +1,18 @@
-{% extends "base.html" %}
+{% extends 'base.html' %}{% from '_components.html' import tag, error, footer %}
 {% block title %}{{ deck.title }} — LexiCards{% endblock %}
-
 {% block content %}
-<div class="page-header" style="display:flex; justify-content:space-between; align-items:center; margin-bottom:24px;">
-    <div>
-        <a href="/decks" style="color:var(--text-muted); text-decoration:none; font-size:0.9rem;">← Назад к наборам</a>
-        <h1 style="margin-top:4px;">{{ deck.title }} <span class="lang-badge">{{ deck.source_language }} → {{ deck.target_language }}</span></h1>
-    </div>
-    <span style="color:var(--text-muted);">Карточек: <strong>{{ cards|length }}</strong></span>
-</div>
-
-<!-- Форма добавления новой карточки в этот набор -->
-<form action="/decks/{{ deck.id }}/words/create" method="post" class="card" style="display:grid; grid-template-columns: 1fr 1fr 1fr 1.5fr auto; gap:10px; margin-bottom:28px;">
-    <input type="text" name="word_text" placeholder="Слово ({{ deck.source_language }})" required>
-    <input type="text" name="translation" placeholder="Перевод ({{ deck.target_language }})" required>
-    <input type="text" name="transcription" placeholder="Транскрипция [ˈwɜːd]">
-    <input type="text" name="example" placeholder="Пример предложения">
-    <button type="submit" class="btn-primary">+ Добавить</button>
-</form>
-
-<!-- Интерактивные флеш-карточки (клик переворачивает карточку) -->
-<div class="decks-grid">
-    {% for word, position in cards %}
-        <div class="card flashcard" onclick="this.classList.toggle('flipped')" style="cursor:pointer; min-height:190px; display:flex; flex-direction:column; justify-content:space-between;">
-            <div style="display:flex; justify-content:space-between; align-items:center;">
-                <span style="font-size:0.75rem; color:var(--text-muted); text-transform:uppercase;">Нажмите, чтобы перевернуть</span>
-                <form action="/decks/{{ deck.id }}/words/{{ word.id }}/remove" method="post" onclick="event.stopPropagation();">
-                    <button type="submit" class="btn-link" title="Убрать из набора">✕</button>
-                </form>
-            </div>
-
-            <!-- Лицевая сторона -->
-            <div class="front" style="text-align:center; padding:16px 0;">
-                <h2 style="font-size:1.6rem; margin-bottom:6px;">{{ word.word_text }}</h2>
-                {% if word.transcription %}
-                    <p style="font-family:monospace; color:var(--text-muted);">{{ word.transcription }}</p>
-                {% endif %}
-            </div>
-
-            <!-- Обратная сторона (скрыта по умолчанию) -->
-            <div class="back" style="display:none; text-align:center; padding:16px 0;">
-                <h2 style="font-size:1.5rem; color:var(--primary); margin-bottom:8px;">{{ word.translation }}</h2>
-                {% if word.example %}
-                    <p style="font-size:0.85rem; color:var(--text-muted); font-style:italic;">«{{ word.example }}»</p>
-                {% endif %}
-            </div>
-        </div>
-    {% else %}
-        <p style="color:var(--text-muted);">В этом наборе пока нет карточек. Добавьте первое слово выше!</p>
-    {% endfor %}
-</div>
-
-<style>
-    .flashcard.flipped { background: #eef2ff; border-color: #c7d2fe; }
-    .flashcard.flipped .front { display: none; }
-    .flashcard.flipped .back { display: block !important; }
-</style>
+<div id="deck-view"><div class="page-head"><a class="back" href="/decks">← Мои наборы</a><div class="row"><div><h1>{{ deck.title }}</h1><p class="sub">{{ deck.description or 'Без описания' }}</p><div class="heading-tag">{{ tag(deck.source_language, deck.target_language) }}</div></div><div class="actions heading-actions"><button class="btn btn--outline" data-open="edit-deck">Изменить набор</button><button class="btn btn--dark" id="start-study">Начать тренировку →</button></div></div></div>
+<section aria-labelledby="cards-title"><div class="row deck-toolbar"><h2 id="cards-title">Карточки <span class="muted small">({{ cards|length }})</span></h2><div class="actions"><a class="btn btn--outline btn--small" href="/words?source_language={{ deck.source_language|urlencode }}&amp;target_language={{ deck.target_language|urlencode }}">Выбрать из каталога</a><button class="btn btn--small" data-open="new-word">+ Добавить своё слово</button></div></div>
+{% if cards %}<div class="table-wrap"><table class="deck-items"><thead><tr><th scope="col">Слово</th><th scope="col">Перевод</th><th scope="col">Действие</th></tr></thead><tbody>{% for word, position in cards %}<tr><td><span class="table-word">{{ word.word_text }}</span>{% if word.transcription %}<span class="muted">{{ word.transcription }}</span>{% endif %}</td><td>{{ word.translation }}{% if word.example %}<span class="muted">{{ word.example }}</span>{% endif %}</td><td><form data-api="/api/v1/decks/{{ deck.id }}/words/{{ word.id }}" data-method="DELETE" data-after="reload"><button class="btn btn--outline btn--small" type="submit">Убрать из набора</button>{{ error() }}</form></td></tr>{% endfor %}</tbody></table></div>
+{% else %}<div class="empty"><h3>В наборе пока нет слов</h3><button class="btn" data-open="new-word">Добавить первую карточку</button></div>{% endif %}</section><div class="space-top"><button class="btn btn--outline btn--small" data-open="delete-deck">Удалить набор</button></div></div>
+<section id="study-view" class="study" hidden><div class="study-top row"><button class="back plain" id="exit-study">← К набору</button><span class="label">Тренировка</span></div><h1 class="study-heading">{{ deck.title }}</h1>
+<div id="study-empty" class="empty" hidden><h2>Добавьте карточки</h2><p class="muted">Для тренировки нужно хотя бы одно слово.</p><button class="btn btn--dark" id="study-add">Добавить первую карточку</button></div>
+<div id="study-session" hidden><div class="row study-top"><p class="muted small" id="study-count" aria-live="polite"></p>{{ tag(deck.source_language, deck.target_language) }}</div><div class="progress" id="study-progress" role="progressbar" aria-label="Прогресс тренировки" aria-valuemin="0"><span></span></div><div class="study-stage"><article class="study-card" id="study-card"><span class="tag" id="study-side">Слово</span><div class="study-content" aria-live="polite"><p class="study-word" id="study-word"></p><p class="muted" id="study-detail"></p></div><button class="btn btn--dark study-cta" id="study-flip">Показать перевод</button></article></div><div class="row study-actions"><button class="btn btn--outline" id="study-prev">← Назад</button><p class="muted">Пробел · перевод &nbsp; ← → · навигация</p><button class="btn btn--dark" id="study-next">Далее →</button></div></div>
+<div id="study-finish" class="study-finish" hidden><h2>Тренировка завершена</h2><p class="sub" id="study-total"></p><div class="actions"><button class="btn btn--dark" id="study-restart">Начать заново</button><button class="btn btn--outline" id="study-return">Вернуться в набор</button></div></div></section>
+<script type="application/json" id="study-data">{{ study_cards|tojson }}</script>
+<dialog id="edit-deck" aria-labelledby="edit-title"><div class="stack"><h2 id="edit-title">Изменить набор</h2><form class="stack" data-api="/api/v1/decks/{{ deck.id }}" data-method="PATCH" data-after="reload"><label>Название<input name="title" value="{{ deck.title }}" maxlength="120" required autofocus></label><label>Описание<textarea name="description" rows="2">{{ deck.description or '' }}</textarea></label>{{ error() }}{{ footer('Сохранить') }}</form></div></dialog>
+<dialog id="delete-deck" aria-labelledby="delete-title"><div class="stack"><h2 id="delete-title">Удалить набор?</h2><p>Набор «{{ deck.title }}» будет удалён. Слова останутся в каталоге.</p><form class="stack" data-api="/api/v1/decks/{{ deck.id }}" data-method="DELETE" data-after="/decks">{{ error() }}{{ footer('Удалить набор', true) }}</form></div></dialog>
+<dialog id="new-word" aria-labelledby="word-title" {% if word_error %}data-reopen{% endif %}><div class="stack"><h2 id="word-title">Добавить своё слово</h2>{{ tag(deck.source_language, deck.target_language) }}<form class="stack" action="/decks/{{ deck.id }}/words/create" method="post" data-native>
+<div class="field-row"><label>Слово ({{ deck.source_language|upper }})<input name="word_text" lang="{{ deck.source_language }}" maxlength="150" required autofocus value="{{ values.word_text if values else '' }}"></label><label>Перевод ({{ deck.target_language|upper }})<input name="translation" lang="{{ deck.target_language }}" maxlength="250" required value="{{ values.translation if values else '' }}"></label></div><label>Транскрипция<input name="transcription" maxlength="150" value="{{ values.transcription if values else '' }}"></label><label>Пример<textarea name="example" rows="2">{{ values.example if values else '' }}</textarea></label>
+{% if word_error %}<p class="error" role="alert">{{ word_error }}</p>{% endif %}{{ footer('Добавить карточку') }}</form></div></dialog>
 {% endblock %}
